@@ -7,6 +7,7 @@ import { open } from "node:fs/promises";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { parseReply, type ReplySection } from "./reply-format.ts";
+import { transcriptSlug } from "./transcript.ts";
 
 /**
  * What a tool call is, from a reader's distance. The page gives the kinds that change something
@@ -53,7 +54,7 @@ const SYSTEM_TAGS: Array<[RegExp, string]> = [
   [/^\s*<command-(name|message|args)/, "slash command"],
   [/^\s*<ide_/, "editor context"],
 ];
-const systemLabel = (text: string): string | undefined => SYSTEM_TAGS.find(([re]) => re.test(text))?.[1];
+export const systemLabel = (text: string): string | undefined => SYSTEM_TAGS.find(([re]) => re.test(text))?.[1];
 
 export interface TranscriptPage {
   events: ChatEvent[];
@@ -62,7 +63,6 @@ export interface TranscriptPage {
   title?: string;
 }
 
-const slugOf = (cwd: string): string => cwd.replace(/\//g, "-");
 /** First read of a big file starts with this much tail and widens until enough prose turns are in view. */
 const FIRST_TAIL = 512 * 1024;
 const WIDEST_TAIL = 16 * 1024 * 1024;
@@ -76,7 +76,7 @@ const gloss = (name: string, input: Record<string, unknown> | undefined): string
 };
 
 export const transcriptPath = (cwd: string, sessionId: string): string =>
-  join(homedir(), ".claude", "projects", slugOf(cwd), `${sessionId}.jsonl`);
+  join(homedir(), ".claude", "projects", transcriptSlug(cwd), `${sessionId}.jsonl`);
 
 export const readTranscript = async (cwd: string, sessionId: string, from = 0): Promise<TranscriptPage> => {
   const path = transcriptPath(cwd, sessionId);

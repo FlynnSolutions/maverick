@@ -17,7 +17,8 @@ export interface TranscriptGlance {
   lastActivity?: string;
 }
 
-const slugOf = (cwd: string): string => cwd.replace(/\//g, "-");
+/** Claude Code names a transcript folder by its working directory with every character but a letter or digit as `-` (`/.claude` is `--claude`). */
+export const transcriptSlug = (cwd: string): string => cwd.replace(/[^a-zA-Z0-9]/g, "-");
 
 const textOf = (content: unknown): string | undefined => {
   if (typeof content === "string") return content;
@@ -35,7 +36,7 @@ const clip = (s: string, n = 200): string => {
 };
 
 export const glance = async (cwd: string, sessionId: string): Promise<TranscriptGlance> => {
-  const path = join(homedir(), ".claude", "projects", slugOf(cwd), `${sessionId}.jsonl`);
+  const path = join(homedir(), ".claude", "projects", transcriptSlug(cwd), `${sessionId}.jsonl`);
   let handle;
   try {
     handle = await open(path, "r");
