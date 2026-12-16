@@ -552,3 +552,31 @@ with the template page's flow drawn per `.ui-design/mockups/workflow-editor-roun
   to the Strike Lead beside it. The way to the box is one press from the rail (`#lead`) and from a
   blocked task's question (`#lead-<task>`, the task named in an empty box), and it lands as a
   show-me trip with the way back.
+
+## Entity peek (2026-12-15)
+
+- **A reference to work is a chip that still reads as its text** (`.peek` in `web/style.css`): a
+  `#71`, a GitHub link, a backticked branch or worktree, a bold checklist title keeps its own dress
+  (code stays code, bold stays bold) and gains a dotted `--accent` underline and an `--accent-dim`
+  wash on hover. Only what the server says is real becomes one; a candidate stays plain text until
+  it answers, so nothing turns into a chip and back. Code blocks are never touched. One chip never
+  holds another. Pages opt in through `enablePeek()` (web/entity-peek.js); today the session chat
+  and the mission page.
+- **A chip inside a sentence is exempt from the control floor (Cory, 2026-12-15).** WCAG 2.5.8's
+  inline exception: a reference is a word in a line of prose, and a 28px or 36px box would overlap
+  the lines around it. It is held to 24px instead (3px of padding, given back as negative margin so
+  the words around it do not move). ui-check's `target-size`, `target-press` and `target-stolen` on
+  `.peek` spans in prose are listed as accepted, the way the flyby's MO-6 lines are. A chip that is
+  not inside a sentence gets no such pass.
+- **Hover or keyboard focus shows the card** (`.peek-card`, `role="tooltip"`, the chip's
+  `aria-describedby` while it is up): kind, title, state in mono, who is on it now with a `--hud`
+  dot, the last activity, the estimate or "No estimate: no mission plan covers it.", and a foot
+  that says a press opens the breakdown. 250 ms of hover intent; it follows its chip on scroll, and goes when the chip leaves the screen or on Escape. A
+  touch never opens it; a tap goes straight to the breakdown.
+- **A press opens the breakdown in the ask box**, widened to 640px with its own scroll (`.ask.peek-modal`):
+  the head (kind, title, state, "open on GitHub"), then On it now, Estimate (with the numbers it was
+  built from), Where it stands (a `dl` with a `fit-content(14ch)` label column), History (newest
+  first, each session linked (a live one opens full screen through `?session=<strip key>`), or its resume command in mono when Maverick has nowhere to open it),
+  and Could not read in `--threat` mono when gh or git failed. Escape, the backdrop and `close`
+  shut it; the page behind is inert and focus goes back to the chip. A modifier-click on a GitHub
+  link still goes to GitHub.

@@ -1117,3 +1117,66 @@ trail, other providers and phone control. A project's templates are written by h
 **Rejected, in the mockups:** a radio dot on the template card (cell 21), and a left-out stage
 drawn as a ghost in the strip or on the template page (29, 40). Cory picked 22, 28 and 39 over
 them on 2026-11-09.
+
+## M34: A reference to work opens where it stands, and its history is kept in a cache ✅ built
+
+**What happened.** On 2026-11-30 Cory asked to hover or press a pull request, branch, worktree,
+issue or checklist item named in a conversation and see what is being done on it, who is on it,
+how long is left, and every session that touched it, tracked across sessions. The plan is
+`deliverables/plans/entity-peek-2026-11-30.md`.
+
+**Cory's calls, 2026-11-30.** All five kinds of reference. The estimate is derived from a mission's
+plan and never guessed; anything no plan covers says "no estimate". The history lives in an index
+file. The chips go on the session chat view and the mission page first.
+
+**The exception.** `~/.claude/session-console/entities.json` is a new file in the console's home,
+named in the rulebook, and the reason is Cory's: a peek has to be fast on its first open, not rebuilt
+from transcripts after every restart. It is a cache, never a source. Every fact in it comes from the
+transcripts Claude Code keeps (read forward from the byte each file was last read to), Maverick's
+session records and the mission records. The records' part is rebuilt whole on every refresh, so it
+is never stale. Delete the file and the next refresh builds the same history; a test proves it.
+
+**The shape.**
+
+- **What a reference looks like is one file**, `web/entity-refs.js`, imported by the page and the
+  server alike: `#71`, a GitHub pull or issue link, a backticked token (a path is a worktree, anything
+  else a branch), a bold title, and in a command a session ran, `gh pr|issue <verb> <n>`.
+- **What is real is the server's answer.** The catalog per project (`src/entity-facts.ts`) is its pull
+  requests and issues from gh, its branches less the default one, its worktrees less the main
+  checkout, and its tracker items by title, cached for `liveCacheMs` and served stale while a new one
+  is read. A candidate it does not hold stays plain text.
+- **A pull request, issue or branch is keyed by its repo** (`gh:owner/repo#7`, `branch:<label>#<name>`).
+  A link names its repo. A bare `#7` or branch name is answered only when one of the project's repos
+  has it, and stays text when two do: in the heaviest real project 135 of 534 numbers are in more than
+  one repo, and a mission gives every repo it touches the same branch name.
+- **The index keeps what was written; what it means is decided when it is read.** Deciding during the
+  scan would lose for good a mention made before its pull request could be listed, or while gh was
+  failing, and the scan never goes back. It also means a refresh runs no gh.
+- **Worked and named are told apart.** A session worked on a thing when its working directory or git
+  branch was that thing, it opened the pull request (Claude Code's `pr-link` line), it ran gh on it,
+  or a record or mission says so. Otherwise it only named it.
+- **The card never runs gh.** It reads the index, the warm catalog, the live registry and the mission
+  records. The breakdown adds `gh pr view`, `gh issue view` or git's ahead, behind and diff stat,
+  cached per reference for `liveCacheMs`.
+- **The estimate is the briefing's** (`estimateOf` over `measuredPace`, M28), applied to what is left:
+  unmerged milestones, tasks not passed or handed back, the one task when the reference is a task's.
+  So the peek and the briefing never disagree. This replaced the plan's "tasks left times the median
+  task time": the briefing's is a mean over the longest `needs` chain, and two estimates for the
+  same work would be worse than either.
+
+**Measured, 2026-12-15, on this machine's real projects** (while it was busy). First full index build
+2.6 s, behind the requests; a refresh after that 114 ms, with no gh. The index is 3.7 MB. Card 3 to
+32 ms. Breakdown cold 931 ms for a pull request (one `gh pr view`), 165 ms for a branch. Budgets: card
+150 ms, breakdown 1 s cold. The first look at a project after the server starts also reads its
+catalog: 1.0 s here, 3.2 s for the 13-repo project, and its chips appear then.
+
+**Fixed on the way.** A session whose folder has a `.` in its path (any `.claude/worktrees/...`) showed
+an empty chat, because two places named its transcript folder by replacing only `/`. Claude Code
+replaces every character but a letter or digit; `transcriptSlug` in `src/transcript.ts` is now the one rule.
+
+**The size exception.** A chip is a word in a sentence, held to 24px and not to the control floor;
+ui-check's target findings on chips in prose are accepted, by Cory's call of 2026-12-15 (WCAG 2.5.8,
+inline), and recorded in `.ui-design/system.md`.
+
+**Not built.** Fuzzy item matching (a title must match exactly). Chips on the board, the inbox and
+the ship page. A pull request's linked issues (gh 2.64 has no field for it).

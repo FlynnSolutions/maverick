@@ -16,6 +16,23 @@ format: checklist
 
 ## 🔥 Priority
 
+- [ ] `[ENG]` `[L]` **Entity peek: hover or click a PR, branch, worktree, issue or item for where it stands**
+  - created: 2026-11-30
+  - source: Cory, 2026-11-30
+  - kind: feature
+  - plan: deliverables/plans/entity-peek-2026-11-30.md
+  Chips in the session chat view and on the mission page. Hover shows a card, click opens a
+  modal: who is on it now, the history across sessions, and an estimate when a plan covers it.
+  History is cached in `~/.claude/session-console/entities.json` (Cory's call, 2026-11-30).
+
+- [ ] `[ENG]` `[S]` **An empty Send in the session pane says why it did nothing**
+  - created: 2026-12-15
+  - source: ui-check on the entity peek, 2026-12-15
+  - kind: fix
+  Pressing Send with an empty box changes nothing on the page (PU-4). It should say the box is
+  empty, or be disabled until something is typed. Found on the session chat pane; not part of the
+  entity peek change.
+
 - [ ] `[DEBT]` `[S]` **Record which mission and role spawned every agent, so the command center stops reading it off titles**
   - created: 2026-11-04
   - source: /simplify on the command center pass

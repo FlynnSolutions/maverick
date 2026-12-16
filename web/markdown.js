@@ -7,6 +7,11 @@ const escapeHtml = (s) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt
 
 const SERVABLE = /\.(html|md|txt)$/;
 
+// A page that wants references to work as chips hands its peek here (web/entity-peek.js); every
+// block rendered with a project then goes through it. Pages that never ask render plain.
+let peek = null;
+export const usePeek = (hook) => { peek = hook; };
+
 export const inline = (md, { project } = {}) => {
   let out = escapeHtml(md);
   out = out.replace(/`([^`]+)`/g, (_, code) => {
@@ -34,6 +39,7 @@ export const inlineNode = (tag, md, { project, attrs = {} } = {}) => {
   const node = document.createElement(tag);
   for (const [key, value] of Object.entries(attrs)) node.setAttribute(key, value);
   node.innerHTML = inline(md ?? "", { project });
+  if (peek && project) peek(node, project);
   return node;
 };
 
@@ -149,5 +155,6 @@ export const render = (md, { project, checks = {}, onCheck } = {}) => {
     i += 1;
   }
   flushParagraph(paragraph);
+  if (peek && project) peek(root, project);
   return root;
 };

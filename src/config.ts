@@ -25,6 +25,10 @@ export const config = {
   formationsFile: join(consoleHome, "formations.json"),
   /** When each project means to ship, and how often (see src/ship-schedule.ts). */
   shipScheduleFile: join(consoleHome, "ship-schedule.json"),
+  /** Which sessions touched which PR, issue, branch, worktree or item: a rebuildable cache (see src/entities.ts). */
+  entitiesFile: join(consoleHome, "entities.json"),
+  /** Claude Code's transcripts, one folder per working directory. Read-only; the CLI owns it. */
+  claudeProjectsDir: join(home, ".claude", "projects"),
   /** Our per-session records (role, loop, parent, handoff). */
   sessionsDir: process.env.SESSION_CONSOLE_SESSIONS ?? join(home, ".claude", "console-sessions"),
   /** The Chromium browser the app sends links out to, into one reused tab (see app/browser.mjs). */

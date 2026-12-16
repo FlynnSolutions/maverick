@@ -120,6 +120,106 @@ export const openPullRequests = async (repoPath: string): Promise<PullRequest[]>
   }
 };
 
+/** A gh failure that only means the repo has nothing to list: no GitHub remote, or issues turned off. */
+const NOTHING_ON_GITHUB = /no git remotes|not a git repository|could not determine|none of the git remotes|has disabled issues/i;
+
+export interface GithubRef {
+  number: number;
+  kind: "pr" | "issue";
+  title: string;
+  state: string;
+  url: string;
+  isDraft?: boolean;
+  headRefName?: string;
+}
+
+/** Repos that answered there is nothing on GitHub: not asked again until the server restarts, since a project can hold a dozen. */
+const notOnGithub = new Set<string>();
+
+/** The repo's pull requests and issues, open and closed, newest first: what a `#71` can name. */
+export const githubRefs = async (repoPath: string, limit = 300): Promise<GithubRef[]> => {
+  const list = async (kind: "pr" | "issue", fields: string): Promise<GithubRef[]> => {
+    const asked = `${kind} ${repoPath}`;
+    if (notOnGithub.has(asked)) return [];
+    try {
+      const { stdout } = await run("gh", [kind, "list", "--state", "all", "--limit", String(limit), "--json", fields], { cwd: repoPath });
+      return (JSON.parse(stdout) as Omit<GithubRef, "kind">[]).map((r) => ({ ...r, kind }));
+    } catch (err) {
+      if (!NOTHING_ON_GITHUB.test((err as { stderr?: string }).stderr ?? "")) throw err;
+      notOnGithub.add(asked);
+      return [];
+    }
+  };
+  const [prs, issues] = await Promise.all([
+    list("pr", "number,title,state,url,isDraft,headRefName"),
+    list("issue", "number,title,state,url"),
+  ]);
+  return [...prs, ...issues];
+};
+
+export interface PullRequestDetail {
+  headRefName: string;
+  baseRefName: string;
+  mergeable: string;
+  reviewDecision: string;
+  additions: number;
+  deletions: number;
+  changedFiles: number;
+  updatedAt: string;
+  author: { login: string };
+  statusCheckRollup: Array<{ name?: string; context?: string; status?: string; conclusion?: string; state?: string }>;
+}
+
+export const pullRequestDetail = async (repoPath: string, n: number): Promise<PullRequestDetail> => {
+  const { stdout } = await run("gh", ["pr", "view", String(n), "--json", "headRefName,baseRefName,mergeable,reviewDecision,additions,deletions,changedFiles,updatedAt,author,statusCheckRollup"], { cwd: repoPath });
+  return JSON.parse(stdout) as PullRequestDetail;
+};
+
+export interface IssueDetail {
+  updatedAt: string;
+  author: { login: string };
+  assignees: Array<{ login: string }>;
+  labels: Array<{ name: string }>;
+}
+
+export const issueDetail = async (repoPath: string, n: number): Promise<IssueDetail> => {
+  const { stdout } = await run("gh", ["issue", "view", String(n), "--json", "updatedAt,author,assignees,labels"], { cwd: repoPath });
+  return JSON.parse(stdout) as IssueDetail;
+};
+
+/** Local branches, and the remote's that have no local twin, by short name, each with the ref git can read it at. */
+export const branchNames = async (repoPath: string): Promise<Array<{ name: string; ref: string }>> => {
+  const { stdout } = await run("git", ["-C", repoPath, "for-each-ref", "--format=%(refname)", "refs/heads", "refs/remotes/origin"]);
+  const out = new Map<string, string>();
+  for (const full of stdout.split("\n").filter(Boolean)) {
+    const local = full.match(/^refs\/heads\/(.+)$/)?.[1];
+    const remote = full.match(/^refs\/remotes\/origin\/(.+)$/)?.[1];
+    if (local) out.set(local, local);
+    else if (remote && remote !== "HEAD" && !out.has(remote)) out.set(remote, `origin/${remote}`);
+  }
+  return [...out].map(([name, ref]) => ({ name, ref }));
+};
+
+/** The branch the repo's work lands on: the remote's HEAD when it has one, else main, else master, else what is checked out. */
+export const defaultBranchOf = async (repoPath: string): Promise<string> => {
+  const remote = await run("git", ["-C", repoPath, "symbolic-ref", "--short", "refs/remotes/origin/HEAD"]).then((r) => r.stdout.trim().replace(/^origin\//, ""), () => "");
+  if (remote) return remote;
+  const names = (await branchNames(repoPath)).map((b) => b.name);
+  for (const name of ["main", "master"]) if (names.includes(name)) return name;
+  return (await run("git", ["-C", repoPath, "branch", "--show-current"])).stdout.trim();
+};
+
+/** How far `branch` has moved from `base`, each way, where it left, and when it last moved. */
+export const aheadBehind = async (repoPath: string, base: string, branch: string): Promise<{ ahead: number; behind: number; mergeBase: string; lastCommit: string }> => {
+  const [{ stdout: counts }, { stdout: fork }, { stdout: last }] = await Promise.all([
+    run("git", ["-C", repoPath, "rev-list", "--left-right", "--count", `${base}...${branch}`]),
+    run("git", ["-C", repoPath, "merge-base", base, branch]),
+    run("git", ["-C", repoPath, "log", "-1", "--format=%cI %h %s", branch]),
+  ]);
+  const [behind, ahead] = counts.trim().split(/\s+/).map(Number);
+  return { ahead, behind, mergeBase: fork.trim(), lastCommit: last.trim() };
+};
+
 export interface BackgroundAgent {
   id: string;
   sessionId: string;

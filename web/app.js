@@ -10,6 +10,7 @@ import { mountDevBadge } from "./dev-badge.js";
 import { icon } from "./icons.js";
 import { lamp } from "./lamp.js";
 import { missionLinks } from "./mission-links.js";
+import { openModal } from "./modal.js";
 import { isEnded } from "./mission/state.js";
 import { findBox, matches, pager, query } from "./paged-find.js";
 import { attempt, failed, leave, toast } from "./toast.js";
@@ -61,24 +62,9 @@ const setStatus = (msg, isError = false) => {
  */
 const ask = ({ title, body, confirm, danger = false, field = null, choices = null }) =>
   new Promise((resolve) => {
-    const before = document.activeElement;
-    // A drawer under the ask has already made the page inert; closing the ask gives back only what it took.
-    const page = [...document.body.children].filter((n) => !n.inert);
-    const finish = (value) => {
-      window.removeEventListener("keydown", onKey, true);
-      for (const n of page) n.inert = false;
-      document.body.classList.remove("ask-open");
-      leave(backdrop);
-      before?.focus?.();
-      resolve(value);
-    };
+    let close = () => {};
+    const finish = (value) => { close(); resolve(value); };
     const bail = () => finish(field || choices ? null : false);
-    const onKey = (e) => {
-      if (e.key !== "Escape") return;
-      e.preventDefault();
-      e.stopPropagation();
-      bail();
-    };
     const input = field ? el("input", { type: "text", placeholder: field.placeholder ?? "", value: field.value ?? "", "aria-label": title }) : null;
     const ok = el("button", { type: "submit", class: danger ? "danger" : "primary" }, confirm);
     const no = btn("cancel", bail, "ghost");
@@ -129,12 +115,7 @@ const ask = ({ title, body, confirm, danger = false, field = null, choices = nul
         group ? el("div", { class: "ask-label", id: "ask-choices-label" }, "Template") : null,
         group,
         el("div", { class: "ask-actions" }, no, ok)));
-    const backdrop = el("div", { class: "ask-backdrop", onclick: (e) => { if (e.target === backdrop) bail(); } }, form);
-    for (const n of page) n.inert = true;
-    document.body.append(backdrop);
-    document.body.classList.add("ask-open");
-    window.addEventListener("keydown", onKey, true);
-    (input ?? (danger ? no : ok)).focus();
+    close = openModal(form, { focus: input ?? (danger ? no : ok), dismiss: bail });
   });
 
 /** The two questions every session surface asks: close an interactive claude, or stop / remove a background one. */
