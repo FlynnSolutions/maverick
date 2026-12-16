@@ -55,8 +55,10 @@ import { applyProjectTheme, recall } from "./theme.js";
 import { jetSvg } from "./jet.js";
 import { mountDevBadge } from "./dev-badge.js";
 import { inline, inlineNode, render as renderMarkdown } from "./markdown.js";
+import { enablePeek } from "./entity-peek.js";
 import { leadThread } from "./mission/lead.js";
 import { atReview, isEnded, missionWord, sessionOf } from "./mission/state.js";
+import { about } from "./time-words.js";
 import { toast } from "./toast.js";
 import { showMe } from "./show-me.js";
 import { foldable } from "./card.js";
@@ -91,8 +93,6 @@ const setStatus = (msg, isError = false) => {
 };
 const fmtTime = (iso) => (iso ? new Date(iso).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) : "");
 const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
-/** The minutes, said as the estimate they are. */
-const about = (minutes) => minutes >= 60 ? `about ${Math.floor(minutes / 60)} h${minutes % 60 ? ` ${minutes % 60} min` : ""}` : `about ${minutes} min`;
 
 /** A check that failed, said beside the button it should stop you pressing: in the gate and in the chat alike. */
 const failingNote = (checks, where, verb) => {
@@ -140,6 +140,8 @@ const armed = ({ label, cls = "", why, yes, onYes, quiet = false }) => {
 const params = new URLSearchParams(location.search);
 const projectId = params.get("project");
 const missionId = params.get("mission");
+// A PR, branch, worktree or item the page names is a chip that says where it stands.
+enablePeek();
 let mission = null;
 let projectName = "";
 let baseTitle = "";

@@ -33,6 +33,7 @@ import { focusApp, parentChain, processHome } from "./src/processes.ts";
 import { liveUsage } from "./src/claude-usage.ts";
 import { sendToSession } from "./src/peer.ts";
 import { glance } from "./src/transcript.ts";
+import { peekCard, peekFull, refreshEntities, resolveRefs } from "./src/entity-facts.ts";
 import { randomBytes } from "node:crypto";
 import { networkInterfaces } from "node:os";
 import { readSessions, sessionsForProject, writeSession, type SessionRecord } from "./src/sessions.ts";
@@ -510,6 +511,22 @@ const handle = async (req: IncomingMessage, res: ServerResponse): Promise<void> 
     });
     return;
   }
+  // Which references in a rendered page name real work: the page asks once per render, and what
+  // is not in the answer stays plain text.
+  if (method === "POST" && path === "/api/entity/resolve") {
+    const body = await readJson<{ project: string; refs: string[] }>(req);
+    if (!Array.isArray(body.refs)) throw new Error("resolve needs refs");
+    return sendJson(res, 200, await resolveRefs(await projectById(body.project), body.refs.slice(0, 500).map(String)));
+  }
+  // One reference's card (from the index), or with `full` its breakdown (gh and git on top).
+  if (method === "GET" && path === "/api/entity") {
+    const project = await requireProject(url);
+    const ref = url.searchParams.get("ref");
+    if (!ref) throw new Error("entity needs ref");
+    const peek = url.searchParams.has("full") ? await peekFull(project, ref) : await peekCard(project, ref);
+    if (!peek) return sendJson(res, 404, { error: `nothing in ${project.name} is ${ref}` });
+    return sendJson(res, 200, peek);
+  }
   // What every mission asks, for the shell's notification poll: no sweep, no git, so a poll every
   // few seconds costs a record read per mission and nothing else.
   if (method === "GET" && path === "/api/questions") {
@@ -973,4 +990,6 @@ createServer((req, res) => {
   const lan = lanAddress();
   if (config.host !== "127.0.0.1" && lan) console.log(`  lan: http://${lan}:${config.port}/?key=${accessKey}`);
   usage().catch((err: Error) => console.error("usage scan:", err.message));
+  // The first read of every transcript is the slow one; it runs here so a peek seldom waits for it.
+  refreshEntities().catch((err: Error) => console.error("entity index:", err.message));
 });

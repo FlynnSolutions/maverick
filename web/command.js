@@ -5,12 +5,14 @@
 // typing into a session. Nothing here knows about tokens; usage is the provider widget's job.
 
 import { render as renderMd } from "./markdown.js";
+import { enablePeek } from "./entity-peek.js";
 import { jetSvg } from "./jet.js";
 import { lamp } from "./lamp.js";
 import { isEnded, missionWord } from "./mission/state.js";
 import { icon } from "./icons.js";
 import { questionLines } from "./inbox.js";
 import { WANTS_YOU, lampOf, missionHref, missionLinks } from "./mission-links.js";
+import { age } from "./time-words.js";
 import { failed, leave, toast } from "./toast.js";
 import { finished, owesReview, reviewBlocked, reviewOwed, reviewWantsYou, settled, stripState } from "./session-word.js";
 
@@ -32,11 +34,6 @@ const listedName = (name) => (name && (name.length >= 59 || /[,:;]$/.test(name))
 /** A session named for a mission: the way the Wingman's record and listing name start. */
 const belongsTo = (m, title) => Boolean(title) && (title.startsWith(`${m.name}: `) || title.startsWith(`${m.name} · `));
 
-const age = (ms) => {
-  if (!ms) return "";
-  const m = Math.round((Date.now() - ms) / 60000);
-  return m < 1 ? "just now" : m < 60 ? `${m}m ago` : m < 1440 ? `${Math.round(m / 60)}h ago` : `${Math.round(m / 1440)}d ago`;
-};
 const clip = (s, n) => {
   const flat = (s ?? "").replace(/\s+/g, " ").trim();
   return flat.length > n ? `${flat.slice(0, n - 1)}…` : flat;
@@ -107,6 +104,8 @@ const assemble = (all) => {
 
 export const mountCommandCenter = (root, ctx) => {
   const { el, text, api, post, ask, askClose, askEnd, loading, openTerminal, createTerminal, sendInput, acceptDrops } = ctx;
+  // A PR, branch, worktree or item a session names is a chip that says where it stands.
+  enablePeek();
   let all = null;
   let model = null;
   let timer = null;
@@ -2096,6 +2095,18 @@ export const mountCommandCenter = (root, ctx) => {
 
   let firstLoad = true;
   let sessionsFailed = null;
+  /** A link to one session (`?session=<strip key>`, from an entity's breakdown) opens it, once: a reload is the workspace again. */
+  const openLinked = () => {
+    const u = new URL(location.href);
+    const key = u.searchParams.get("session");
+    if (!key) return;
+    u.searchParams.delete("session");
+    history.replaceState({}, "", u);
+    const s = model.sessions.find((x) => x.key === key);
+    if (s) openFull(s);
+    else toast("That session has ended or moved; its strip is no longer here.");
+  };
+
   const load = async () => {
     // Rebuilding every session record takes over a second; the jet flies while it does.
     const stop = firstLoad ? loading?.() : null;
@@ -2115,6 +2126,7 @@ export const mountCommandCenter = (root, ctx) => {
       if (!sessionsFailed) all = sessions;
       else all ??= { projects: [], names: {}, interactive: [], background: [], shells: [], records: [] };
       paint();
+      if (firstLoad) openLinked();
     } catch (err) {
       // A paint that throws says so where the racks would be, rather than leaving "reading sessions" up for good.
       root.replaceChildren(el("div", { class: "cc-trouble", role: "alert" }, el("p", {}, `The workspace could not be drawn: ${err.message}`), el("button", { type: "button", onclick: () => load() }, "try again")));

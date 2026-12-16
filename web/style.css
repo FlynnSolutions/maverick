@@ -1886,3 +1886,70 @@ button.strip-name:active { transform: none; }
 
 .wt-empty { text-transform: none; letter-spacing: 0; }
 .doc-frame.wt-blank { display: none; }
+
+/* ---------- entity peek: a reference to work as a chip, its card, its breakdown (web/entity-peek.js) ---------- */
+
+/* The chip reads as the text it was, with an accent underline that says it opens. */
+/* The padding lifts an inline chip's box to the 24px floor; the margin gives the width back, so the
+   words around it sit where they would without the chip. */
+.peek { cursor: pointer; padding: 3px; margin-inline: -3px; -webkit-box-decoration-break: clone; box-decoration-break: clone; border-radius: var(--radius-s); text-decoration: underline dotted var(--accent); text-decoration-thickness: 1.5px; text-underline-offset: 3px; }
+.peek:hover { background: var(--accent-dim); }
+.peek:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.peek > code, .peek > strong { text-decoration: inherit; }
+
+.peek-card {
+  position: fixed; z-index: 44; width: min(340px, calc(100vw - 16px)); padding: 12px 14px;
+  border-radius: var(--radius-m); background: var(--gunmetal);
+  box-shadow: 0 0 0 1px var(--seam-strong), 0 12px 32px var(--shade);
+  animation: cc-in var(--dur-enter) var(--ease-out);
+}
+.peek-tip { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; }
+.peek-card.leaving { opacity: 0; transition: opacity var(--dur-exit) var(--ease-out); }
+.peek-card p, .peek-modal p { margin: 0; }
+.peek-kind, .peek-label, .peek-sec h3 { font: 600 11px/1.3 var(--display); letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-faint); }
+.peek-title { font: 600 14px/1.35 var(--display); color: var(--ink); overflow-wrap: anywhere; }
+.peek-card .peek-title { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.peek-state { font: 500 11.5px/1.4 var(--mono); color: var(--ink-soft); overflow-wrap: anywhere; }
+.peek-label { margin-top: 6px !important; }
+.peek-now { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; font-size: 13px; line-height: 1.4; }
+.peek-now li { display: grid; grid-template-columns: 8px minmax(0, 1fr); column-gap: 8px; align-items: baseline; }
+.peek-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--hud); align-self: center; }
+.peek-who { color: var(--ink); overflow-wrap: anywhere; }
+.peek-status { color: var(--ink-faint); font: 500 11.5px var(--mono); }
+.peek-what { grid-column: 2; color: var(--ink-soft); font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.peek-more { grid-template-columns: minmax(0, 1fr) !important; color: var(--ink-faint); font-size: 12px; }
+p.peek-now.none, .peek-last.none, .peek-est.none, .peek-none { color: var(--ink-faint); font-size: 12.5px; }
+.peek-last { font-size: 12.5px; color: var(--ink-soft); margin-top: 4px !important; overflow-wrap: anywhere; }
+.peek-est { font-size: 12.5px; line-height: 1.45; color: var(--ink-soft); overflow-wrap: anywhere; }
+.peek-est b { color: var(--ink); font-weight: 600; }
+.peek-est .num { font-variant-numeric: tabular-nums; }
+.peek-foot { margin-top: 6px !important; padding-top: 6px; border-top: 1px solid var(--seam); font: 500 11px/1.3 var(--mono); color: var(--ink-faint); }
+.peek-error { color: var(--threat); font: 500 12px/1.45 var(--mono); overflow-wrap: anywhere; }
+
+/* The breakdown is an ask box, wider, with its own scroll. */
+.ask.peek-modal { width: min(640px, 100%); max-height: calc(100vh - 32px); padding: 0; display: grid; grid-template-rows: auto minmax(0, 1fr); }
+.peek-top { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: start; padding: 16px 20px 12px; border-bottom: 1px solid var(--seam); }
+.peek-heading { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; }
+.peek-modal .peek-title { font-size: 16px; }
+.peek-gh { display: inline-flex; align-items: center; min-height: max(24px, var(--control)); font-size: 12.5px; justify-self: start; }
+.peek-close { min-height: var(--control); padding: 0 10px !important; }
+.peek-body { overflow: auto; padding: 4px 20px 18px; display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; }
+.peek-sec { padding: 12px 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; }
+.peek-sec + .peek-sec { border-top: 1px solid var(--seam-soft); }
+.peek-sec h3 { margin: 0; }
+.peek-basis { font-size: 12px; line-height: 1.45; color: var(--ink-faint); }
+.peek-facts { margin: 0; display: grid; grid-template-columns: fit-content(14ch) minmax(0, 1fr); gap: 4px 14px; font-size: 13px; line-height: 1.45; }
+.peek-facts dt { color: var(--ink-faint); font: 500 11.5px/1.7 var(--mono); }
+.peek-facts dd { margin: 0; color: var(--ink); overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.peek-desc { font-size: 13px; line-height: 1.5; color: var(--ink-soft); white-space: pre-line; overflow-wrap: anywhere; margin-top: 6px !important; }
+.peek-history { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+.peek-history li { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1px; }
+.peek-h-title { font-size: 13px; color: var(--ink); overflow-wrap: anywhere; }
+.peek-h-meta { font: 500 11.5px/1.4 var(--mono); color: var(--ink-faint); }
+.peek-h-resume { justify-self: start; font: 500 11.5px/1.4 var(--mono); color: var(--ink-soft); user-select: all; overflow-wrap: anywhere; }
+.peek-errors { margin: 0; padding-left: 16px; color: var(--threat); font: 500 12px/1.45 var(--mono); overflow-wrap: anywhere; }
+@media (prefers-reduced-motion: reduce) { .peek-card { animation: none; } }
+@media (max-width: 600px) {
+  .ask.peek-modal { max-height: calc(100vh - 16px); }
+  .peek-top, .peek-body { padding-left: 14px; padding-right: 14px; }
+}

@@ -3,7 +3,7 @@
 // The page keeps a stream open and calls update() on every event, so nothing here rebuilds: rows
 // are patched by id, and a session opened under a row is still open after the next event.
 
-import { inline, inlineNode } from "../markdown.js";
+import { inlineNode } from "../markdown.js";
 import { showMe } from "../show-me.js";
 import { answerControls } from "../answers.js";
 import { stopWalkthrough, walkthroughPanel } from "../walkthrough.js";
@@ -247,7 +247,7 @@ export const mount = (host, view, ctx) => {
     s.word.textContent = stepWord(m, state);
     if (s.doneText !== m.done) {
       s.doneText = m.done;
-      s.gives.innerHTML = m.done ? inline(`Done when ${m.done}`, { project: projectId }) : "";
+      s.gives.replaceChildren(...(m.done ? [inlineNode("span", `Done when ${m.done}`, { project: projectId })] : []));
     }
     s.gives.hidden = !m.done;
     const why = current.waiting?.milestones?.[m.n] ?? "";

@@ -114,7 +114,10 @@ const endedAgents = (n: number, cwd: string): object[] =>
     name: `${["", "RIO · ", "Wingman · "][i % 3]}Survey berth ${i + 1} and record its depth`, startedAt: Date.now() - (i + 1) * 3_600_000,
   }));
 
-export const startHarbor = async ({ ended = 0, cards = 0 } = {}): Promise<Harbor> => {
+/** What a test puts in place before the server starts: its HOME, the repo, and the folder at the front of PATH. */
+export interface HarborSetup { home: string; repo: string; bin: string; git: (...args: string[]) => string }
+
+export const startHarbor = async ({ ended = 0, cards = 0, prepare }: { ended?: number; cards?: number; prepare?: (h: HarborSetup) => void } = {}): Promise<Harbor> => {
   const scratch = mkdtempSync(join(tmpdir(), "mv-harbor-"));
   const home = join(scratch, "home");
   const consoleHome = join(home, ".claude", "session-console");
@@ -136,6 +139,7 @@ export const startHarbor = async ({ ended = 0, cards = 0 } = {}): Promise<Harbor
   git("commit", "-q", "-m", "harbor: the checklist");
   if (ended) writeFileSync(join(claudeDir, "agents.json"), JSON.stringify(endedAgents(ended, repo)), "utf8");
   writeFileSync(join(consoleHome, "projects.json"), JSON.stringify([{ id: "harbor", name: "Harbor", path: repo, trackers: [{ label: "CHECKLIST", path: tracker }] }]), "utf8");
+  prepare?.({ home, repo, bin: claudeDir, git });
 
   const port = await freePort();
   const url = `http://127.0.0.1:${port}`;
