@@ -16,15 +16,6 @@ format: checklist
 
 ## 🔥 Priority
 
-- [ ] `[ENG]` `[L]` **Entity peek: hover or click a PR, branch, worktree, issue or item for where it stands**
-  - created: 2026-11-30
-  - source: Cory, 2026-11-30
-  - kind: feature
-  - plan: deliverables/plans/entity-peek-2026-11-30.md
-  Chips in the session chat view and on the mission page. Hover shows a card, click opens a
-  modal: who is on it now, the history across sessions, and an estimate when a plan covers it.
-  History is cached in `~/.claude/session-console/entities.json` (Cory's call, 2026-11-30).
-
 - [ ] `[ENG]` `[S]` **An empty Send in the session pane says why it did nothing**
   - created: 2026-12-15
   - source: ui-check on the entity peek, 2026-12-15
@@ -934,6 +925,10 @@ format: checklist
 
 ## ✅ Recently shipped, pending release
 
+- [x] `[ENG]` `[L]` **Entity peek: a PR, branch, worktree, issue or item named in a chat or a mission says where it stands** —
+  hover for who is on it, the last activity and the estimate; press for checks, how far it moved and
+  every session that touched it. History is the rebuildable cache `entities.json` (M34). Also fixed
+  the empty chat for sessions under a dotted path. Plan: plans/entity-peek-2026-11-30.md. _2026-12-16 (#75)._
 - [x] `[ENG]` `[L]` **Mission protocol v2** — the plan on the mission branch is the ledger, one
   brief template, a read-only `rio.md` agent, `touches` / `needs` / `deploys` with mechanical
   checks, BLOCKER / NOTE verdicts and merge-with-notes (#11, M18, M19); then dispatch by needs,
